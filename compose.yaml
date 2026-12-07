@@ -1,0 +1,60 @@
+name: ai-analys
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ai-analys-api:latest
+    container_name: ai-analys-api
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      SERVICE_NAME: api
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [backend]
+
+  db:
+    image: postgres:16-alpine
+    container_name: ai-analys-db
+    env_file: .env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks: [backend]
+
+  probe:
+    image: curlimages/curl:8.11.1
+    container_name: ai-analys-probe
+    depends_on:
+      api:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - |
+        echo "probe -> http://api:8000/health";
+        curl -fsS http://api:8000/health; echo;
+        echo "probe -> http://api:8000/api/stats";
+        curl -fsS http://api:8000/api/stats; echo;
+        echo "PROBE OK";
+    restart: "no"
+    networks: [backend]
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  pgdata:
