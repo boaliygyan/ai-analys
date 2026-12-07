@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Feedback Analyzer</title>
+<style>
+  :root{--card:#1b2537;--line:#2c3a52;--acc:#4f9cf9;--txt:#e8eef7;--mut:#9fb0c9}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:linear-gradient(160deg,#0f172a,#131f36);color:var(--txt)}
+  header{padding:26px 24px 16px;border-bottom:1px solid var(--line)}
+  h1{margin:0 0 6px;font-size:23px} .sub{margin:0;color:var(--mut)}
+  .badges{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}
+  .badge{background:#22304a;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--mut)}
+  main{padding:24px;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));max-width:1200px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  h2{font-size:16px;margin:0 0 12px}
+  textarea{width:100%;background:#111c2f;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px}
+  button{margin-top:12px;background:var(--acc);color:#08111f;border:0;border-radius:10px;padding:11px 18px;font-weight:600;cursor:pointer}
+  pre{background:#111c2f;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)} th{color:var(--mut)}
+  .pill{padding:2px 9px;border-radius:999px;font-size:12px;border:1px solid var(--line)}
+  .high{background:#4a1f24;color:#ff9b9b}.mid{background:#4a3d1f;color:#ffd88a}.low{background:#1f4a33;color:#9bffc4}
+</style>
+</head>
+<body>
+<header>
+  <h1>Интеллектуальный ассистент анализа обратной связи</h1>
+  <p class="sub">Автоматическая категоризация обращений в поддержку · Docker Compose: api + db + probe</p>
+  <div class="badges">
+    <span class="badge" id="version">версия: …</span>
+    <span class="badge" id="dbstate">PostgreSQL: …</span>
+    <span class="badge">сервис: api · порт 8000</span>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <h2>Новое обращение клиента</h2>
+    <textarea id="text" rows="4">Списали деньги дважды за один заказ, верните средства срочно!</textarea>
+    <button id="send">Проанализировать и сохранить</button>
+    <pre id="result">Ответ появится здесь</pre>
+  </section>
+  <section class="card"><h2>Статистика по категориям</h2><pre id="stats">загрузка…</pre></section>
+  <section class="card">
+    <h2>Последние обращения из PostgreSQL</h2>
+    <table><thead><tr><th>ID</th><th>Текст</th><th>Категория</th><th>Приоритет</th></tr></thead><tbody id="rows"></tbody></table>
+  </section>
+</main>
+<script>
+const j = async (u,o) => (await fetch(u,o)).json();
+const cls = p => p === "высокий" ? "high" : p === "средний" ? "mid" : "low";
+async function refresh(){
+  const h = await j("/health");
+  document.getElementById("version").textContent = "версия: " + h.version;
+  document.getElementById("dbstate").textContent = "PostgreSQL: " +
+    (h.status === "ok" ? "подключён, записей " + h.db.rows_in_feedback : "недоступен");
+  const s = await j("/api/stats");
+  document.getElementById("stats").textContent = "Всего обращений: " + s.total + "\n" +
+    s.by_category.map(r => "• " + r.category + " — " + r.n).join("\n") + "\n\nТональность:\n" +
+    s.by_sentiment.map(r => "• " + r.sentiment + " — " + r.n).join("\n");
+  const l = await j("/api/feedback?limit=8");
+  document.getElementById("rows").innerHTML = l.items.map(r =>
+    `<tr><td>${r.id}</td><td>${r.text.slice(0,48)}</td><td>${r.category}</td>
+     <td><span class="pill ${cls(r.priority)}">${r.priority}</span></td></tr>`).join("");
+}
+document.getElementById("send").onclick = async () => {
+  const text = document.getElementById("text").value;
+  const data = await j("/api/feedback", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});
+  document.getElementById("result").textContent = JSON.stringify(data, null, 2);
+  refresh();
+};
+refresh();
+</script>
+</body>
+</html>
