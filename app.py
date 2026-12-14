@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 SERVICE = os.getenv("SERVICE_NAME", "api")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
 log = logging.getLogger("api")
@@ -19,6 +19,7 @@ CATEGORIES = {
     "Техническая проблема": {"ошибк": 3, "не работает": 4, "не открыв": 3, "падает": 3, "баг": 3},
     "Возврат и обмен": {"возврат": 3, "обмен": 3, "верните": 2, "гаранти": 2, "не подош": 2},
     "Аккаунт и доступ": {"пароль": 3, "войти": 3, "аккаунт": 3, "логин": 3, "взлом": 4},
+    "Качество товара": {"качеств": 3, "брак": 4, "царапин": 3, "сломан": 3, "неисправ": 3, "упаковк": 2},
     "Другое": {},
 }
 NEG = ("ужас", "плохо", "недоволен", "обман", "жалоб", "суд", "не работает",
@@ -108,7 +109,7 @@ pre{background:#111c2f;border:1px solid #2c3a52;border-radius:10px;padding:10px;
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px;border-bottom:1px solid #2c3a52}
 </style></head><body>
 <header><h1>Интеллектуальный ассистент анализа обратной связи</h1>
-<p class="sub">Автоматическая категоризация обращений в поддержку · Compose: api + db + probe</p>
+<p class="sub">Автоматическая категоризация обращений в поддержку · v1.1: добавлена категория «Качество товара»</p>
 <span class="badge" id="ver">версия: …</span><span class="badge" id="db">PostgreSQL: …</span>
 <span class="badge">сервис: api · порт 8000</span></header>
 <main>
